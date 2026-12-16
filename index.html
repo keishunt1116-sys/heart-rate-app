@@ -28,6 +28,14 @@
   </style>
 </head>
 <body>
+  <section aria-labelledby="chart-heading">
+  <h2 id="chart-heading">心拍数の推移</h2>
+  <p id="chart-status" role="status"></p>
+  <div id="chart-area" hidden>
+    <canvas id="heart-rate-chart"
+      role="img" aria-label="記録時刻ごとの心拍数の折れ線グラフ"></canvas>
+  </div>
+</section>
   <main>
     <h1>心拍メモ</h1>
 
@@ -45,7 +53,7 @@
     <button id="clear-records" type="button">記録をすべて消す</button>
     <p id="save-status" role="status"></p>
   </main>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
   <script>
   const form = document.getElementById('heart-rate-form');
   const input = document.getElementById('heart-rate');
@@ -87,6 +95,84 @@
       saveStatus.textContent = '変更を保存できませんでした。';
     }
   }
+  const chartArea = document.getElementById('chart-area');
+const chartStatus = document.getElementById('chart-status');
+const chartTime = new Intl.DateTimeFormat('ja-JP', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+let heartRateChart = null;
+
+function renderChart() {
+  if (records.length === 0 || typeof Chart !== 'function') {
+    heartRateChart?.destroy();
+    heartRateChart = null;
+    chartArea.hidden = true;
+    chartStatus.textContent = records.length === 0
+      ? '心拍数を追加するとグラフが表示されます。'
+      : 'グラフを読み込めませんでした。';
+    return;
+  }
+
+  const points = records
+    .map((record) => ({
+      x: Date.parse(record.recordedAt),
+      y: record.bpm,
+    }))
+    .sort((first, second) => first.x - second.x);
+
+  const firstTime = points[0].x;
+  const lastTime = points[points.length - 1].x;
+  const padding = firstTime === lastTime ? 1000 : 0;
+
+  chartArea.hidden = false;
+  chartStatus.textContent = '';
+
+  if (heartRateChart === null) {
+    heartRateChart = new Chart('heart-rate-chart', {
+      type: 'line',
+      data: {
+        datasets: [{
+          label: '心拍数（拍／分）',
+          data: [],
+          borderColor: '#2563eb',
+        }],
+      },
+      options: {
+        scales: {
+          x: {
+            type: 'linear',
+            title: { display: true, text: '時刻' },
+            ticks: {
+              maxTicksLimit: 4,
+              callback: (value) => chartTime.format(value),
+            },
+          },
+          y: {
+            title: { display: true, text: '心拍数（拍／分）' },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => chartTime.format(items[0].parsed.x),
+            },
+          },
+        },
+      },
+    });
+  }
+
+  heartRateChart.data.datasets[0].data = points;
+  heartRateChart.options.scales.x.min = firstTime - padding;
+  heartRateChart.options.scales.x.max = lastTime + padding;
+  heartRateChart.update('none');
+}
 
   function renderRecords() {
     list.replaceChildren();
@@ -103,6 +189,7 @@
       item.textContent = `${timeText}　${record.bpm} 拍／分`;
       list.append(item);
       totalBpm += record.bpm;
+      renderChart();
     }
 
     count.textContent = records.length;

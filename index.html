@@ -43,46 +43,95 @@
     <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
 
     <button id="clear-records" type="button">記録をすべて消す</button>
+    <p id="save-status" role="status"></p>
   </main>
 
   <script>
-    const form = document.getElementById('heart-rate-form');
-    const input = document.getElementById('heart-rate');
-    const list = document.getElementById('heart-rate-list');
-    const count = document.getElementById('heart-rate-count');
-    const averageRate = document.getElementById('average-rate');
-    const clearButton = document.getElementById('clear-records');
+  const form = document.getElementById('heart-rate-form');
+  const input = document.getElementById('heart-rate');
+  const list = document.getElementById('heart-rate-list');
+  const count = document.getElementById('heart-rate-count');
+  const averageRate = document.getElementById('average-rate');
+  const clearButton = document.getElementById('clear-records');
+  const saveStatus = document.getElementById('save-status');
+  const storageKey = 'heart-rate-note-records';
+
+  let records = loadRecords();
+
+  function loadRecords() {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      const parsed = JSON.parse(saved ?? '[]');
+
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed.filter((record) =>
+        Number.isInteger(record?.bpm) &&
+        record.bpm > 0 &&
+        typeof record.recordedAt === 'string' &&
+        Number.isFinite(Date.parse(record.recordedAt))
+      );
+    } catch {
+      saveStatus.textContent = '保存した記録を読み込めませんでした。';
+      return [];
+    }
+  }
+
+  function saveRecords() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(records));
+      saveStatus.textContent = '';
+    } catch {
+      saveStatus.textContent = '変更を保存できませんでした。';
+    }
+  }
+
+  function renderRecords() {
+    list.replaceChildren();
     let totalBpm = 0;
 
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-
-      const bpm = input.valueAsNumber;
-      const recordedAt = new Date();
-      const timeText = recordedAt.toLocaleTimeString('ja-JP', {
+    for (const record of records) {
+      const timeText = new Date(record.recordedAt).toLocaleTimeString('ja-JP', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
       });
 
       const item = document.createElement('li');
-      item.textContent = `${timeText}　${bpm} 拍／分`;
+      item.textContent = `${timeText}　${record.bpm} 拍／分`;
       list.append(item);
+      totalBpm += record.bpm;
+    }
 
-      totalBpm += bpm;
-      count.textContent = list.childElementCount;
-      averageRate.textContent = (totalBpm / list.childElementCount).toFixed(1);
+    count.textContent = records.length;
+    averageRate.textContent = records.length === 0
+      ? '—'
+      : (totalBpm / records.length).toFixed(1);
+  }
 
-      form.reset();
-      input.focus();
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    records.push({
+      bpm: input.valueAsNumber,
+      recordedAt: new Date().toISOString(),
     });
+    saveRecords();
+    renderRecords();
 
-    clearButton.addEventListener('click', () => {
-      list.replaceChildren();
-      totalBpm = 0;
-      count.textContent = '0';
-      averageRate.textContent = '—';
-    });
-  </script>
+    form.reset();
+    input.focus();
+  });
+
+  clearButton.addEventListener('click', () => {
+    records = [];
+    saveRecords();
+    renderRecords();
+  });
+
+  renderRecords();
+</script>
 </body>
 </html>

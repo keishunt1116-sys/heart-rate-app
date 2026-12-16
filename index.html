@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>心拍メモ</title>
+  <style>
+    body { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }
+    label { display: block; margin-bottom: 0.5rem; }
+    input, button { font: inherit; padding: 0.5rem; }
+    input { width: 8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>心拍のメモ</h1>
+    <form id="heart-rate-form">
+      <label for="heart-rate">心拍数（拍／分）</label>
+      <input id="heart-rate" type="number" min="1" step="1" required>
+      <button type="submit">追加</button>
+    </form>
+    <p>記録 <span id="heart-rate-count">0</span> 件</p>
+    <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
+  </main>
+
+  <script>
+    const form = document.getElementById('heart-rate-form');
+    const input = document.getElementById('heart-rate');
+    const list = document.getElementById('heart-rate-list');
+    const count = document.getElementById('heart-rate-count');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const item = document.createElement('li');
+      item.textContent = `${input.valueAsNumber} 拍／分`;
+      list.append(item);
+      count.textContent = list.childElementCount;
+
+      form.reset();
+      input.focus();
+    });
+  </script>
+</body>
+</html>

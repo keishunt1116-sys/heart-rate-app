@@ -22,6 +22,7 @@
     <p>記録 <span id="heart-rate-count">0</span> 件</p>
     <p>平均心拍数 <span id="average-rate">—</span> 拍／分</p>
     <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
+    <button id="clear-records" type="button">記録をすべて消す</button>
   </main>
 
   <script>
@@ -46,6 +47,14 @@
       form.reset();
       input.focus();
     });
+    const clearButton = document.getElementById('clear-records');
+
+clearButton.addEventListener('click', () => {
+  list.replaceChildren();
+  totalBpm = 0;
+  count.textContent = '0';
+  averageRate.textContent = '—';
+});
   </script>
 </body>
 </html>

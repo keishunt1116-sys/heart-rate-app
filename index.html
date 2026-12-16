@@ -20,6 +20,7 @@
       <button type="submit">追加</button>
     </form>
     <p>記録 <span id="heart-rate-count">0</span> 件</p>
+    <p>平均心拍数 <span id="average-rate">—</span> 拍／分</p>
     <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
   </main>
 
@@ -29,12 +30,17 @@
     const list = document.getElementById('heart-rate-list');
     const count = document.getElementById('heart-rate-count');
 
+    const averageRate = document.getElementById('average-rate');
+    let tatalBpm = 0;
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
 
       const item = document.createElement('li');
       item.textContent = `${input.valueAsNumber} 拍／分`;
       list.append(item);
+      tatalBpm += input.valueAsNumber;
+      averageRate.textContent = (tatalBpm / list.childElementCount).toFixed(1);
       count.textContent = list.childElementCount;
 
       form.reset();

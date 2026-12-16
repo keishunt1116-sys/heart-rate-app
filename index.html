@@ -5,23 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>心拍メモ</title>
   <style>
-    body { max-width: 32rem; margin: 3rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }
-    label { display: block; margin-bottom: 0.5rem; }
-    input, button { font: inherit; padding: 0.5rem; }
-    input { width: 8rem; }
+    body {
+      max-width: 32rem;
+      margin: 3rem auto;
+      padding: 0 1rem;
+      font-family: system-ui, sans-serif;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    input, button {
+      font: inherit;
+      padding: 0.5rem;
+    }
+
+    input {
+      width: 8rem;
+    }
   </style>
 </head>
 <body>
   <main>
     <h1>心拍メモ</h1>
+
     <form id="heart-rate-form">
       <label for="heart-rate">心拍数（拍／分）</label>
       <input id="heart-rate" type="number" min="1" step="1" required>
       <button type="submit">追加</button>
     </form>
+
     <p>記録 <span id="heart-rate-count">0</span> 件</p>
     <p>平均心拍数 <span id="average-rate">—</span> 拍／分</p>
+
     <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
+
     <button id="clear-records" type="button">記録をすべて消す</button>
   </main>
 
@@ -30,31 +50,39 @@
     const input = document.getElementById('heart-rate');
     const list = document.getElementById('heart-rate-list');
     const count = document.getElementById('heart-rate-count');
-
     const averageRate = document.getElementById('average-rate');
-    let tatalBpm = 0;
+    const clearButton = document.getElementById('clear-records');
+    let totalBpm = 0;
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
 
+      const bpm = input.valueAsNumber;
+      const recordedAt = new Date();
+      const timeText = recordedAt.toLocaleTimeString('ja-JP', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+
       const item = document.createElement('li');
-      item.textContent = `${input.valueAsNumber} 拍／分`;
+      item.textContent = `${timeText}　${bpm} 拍／分`;
       list.append(item);
-      tatalBpm += input.valueAsNumber;
-      averageRate.textContent = (tatalBpm / list.childElementCount).toFixed(1);
+
+      totalBpm += bpm;
       count.textContent = list.childElementCount;
+      averageRate.textContent = (totalBpm / list.childElementCount).toFixed(1);
 
       form.reset();
       input.focus();
     });
-    const clearButton = document.getElementById('clear-records');
 
-clearButton.addEventListener('click', () => {
-  list.replaceChildren();
-  totalBpm = 0;
-  count.textContent = '0';
-  averageRate.textContent = '—';
-});
+    clearButton.addEventListener('click', () => {
+      list.replaceChildren();
+      totalBpm = 0;
+      count.textContent = '0';
+      averageRate.textContent = '—';
+    });
   </script>
 </body>
 </html>

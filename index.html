@@ -77,6 +77,35 @@
   }));
 
   let showingSample = false;
+  const sampleEventTime = sampleStart + 30 * 1000;
+
+  const sampleEventMarker = {
+    id: 'sample-event-marker',
+
+    beforeDatasetsDraw(chart) {
+      if (!showingSample) {
+        return;
+      }
+
+      const x = chart.scales.x.getPixelForValue(sampleEventTime);
+      const { left, right, top, bottom } = chart.chartArea;
+
+      if (x < left || x > right) {
+        return;
+      }
+
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
 
   sampleToggle.addEventListener('click', () => {
     showingSample = !showingSample;
@@ -160,6 +189,7 @@ function renderChart(records) {
   if (heartRateChart === null) {
     heartRateChart = new Chart('heart-rate-chart', {
       type: 'line',
+      plugins: [sampleEventMarker],
       data: {
         datasets: [{
           label: '心拍数（拍／分）',

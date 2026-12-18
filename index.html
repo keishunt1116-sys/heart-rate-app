@@ -3,279 +3,629 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f6f5">
   <title>心拍メモ</title>
   <style>
-    body {
-      max-width: 32rem;
-      margin: 3rem auto;
-      padding: 0 1rem;
-      font-family: system-ui, sans-serif;
+    :root {
+      color-scheme: light;
+      font-family: system-ui, 'Yu Gothic UI', sans-serif;
+      color: #142b2c;
+      background: #f2f6f5;
+      --surface: #fff;
+      --muted: #536b6d;
+      --border: #dce7e4;
+      --accent: #0a665d;
+      --accent-light: #e4f3ef;
+      --event: #aa3b1d;
     }
 
-    label {
-      display: block;
-      margin-bottom: 0.5rem;
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    p, h1, h2 { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid #197d70;
+      outline-offset: 3px;
     }
 
-    input, button {
-      font: inherit;
-      padding: 0.5rem;
+    .app { width: min(100% - 3rem, 72rem); margin: auto; padding: 2.75rem 0; }
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 3.3rem); line-height: 1.15; letter-spacing: -.04em; }
+    h2 { font-size: 1.125rem; line-height: 1.4; }
+    .page-header p, .panel-heading p {
+      margin-top: .4rem;
+      color: var(--muted);
+      font-size: .87rem;
+      line-height: 1.65;
     }
 
-    input {
-      width: 8rem;
+    .mode-switch {
+      display: flex;
+      gap: .25rem;
+      padding: .25rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #e9efed;
+    }
+    .mode-switch button {
+      min-height: 2.5rem;
+      padding: .45rem .9rem;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      white-space: nowrap;
+      font-size: .875rem;
+      font-weight: 650;
+    }
+    .mode-switch button[aria-pressed='true'] {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--accent);
+      box-shadow: 0 1px 4px #16352f12;
+    }
+
+    .sample-note {
+      margin-bottom: 1rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid #cfe5dd;
+      border-radius: 12px;
+      background: var(--accent-light);
+    }
+    .sample-note p { margin-top: .35rem; font-size: .9rem; line-height: 1.65; }
+    .comparison { margin-top: .7rem !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+      margin: 0 0 .9rem;
+    }
+    .metric, .panel { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+    .metric { min-width: 0; padding: .85rem 1.1rem 1rem; }
+    .metric dt { color: var(--muted); font-size: .78rem; font-weight: 650; }
+    .metric dd {
+      margin: .2rem 0 0;
+      font-size: clamp(1.25rem, 3vw, 2.15rem);
+      font-weight: 760;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .metric-unit { color: var(--muted); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+      align-items: start;
+      gap: .9rem;
+    }
+    .panel { min-width: 0; padding: 1.25rem; }
+    .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; }
+    .chart-frame { margin-top: 1.15rem; }
+    #heart-rate-chart { display: block; width: 100%; height: clamp(16rem, 33vw, 22rem); }
+    .empty-chart {
+      display: grid;
+      min-height: 16rem;
+      place-items: center;
+      margin-top: 1rem;
+      padding: 1.25rem;
+      border: 1px dashed #c5d8d3;
+      border-radius: 10px;
+      background: #f7faf9;
+      color: var(--muted);
+      text-align: center;
+      font-size: .88rem;
+    }
+
+    .button {
+      min-height: 2.5rem;
+      padding: .5rem .75rem;
+      border: 1px solid #c4d6d2;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--accent);
+      font-size: .83rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .button:hover:not(:disabled) { background: var(--accent-light); }
+    .button-primary { color: white; background: var(--accent); border-color: var(--accent); }
+    .button-primary:hover:not(:disabled) { background: #064a44; }
+    .button-danger { color: #96351f; }
+    .button-danger:hover:not(:disabled) { background: #fff0e9; }
+
+    .record-form { margin: 1rem 0; }
+    .record-form label { display: block; margin-bottom: .4rem; font-size: .83rem; font-weight: 700; }
+    .input-row { display: flex; gap: .5rem; }
+    .input-row input {
+      width: 100%;
+      min-width: 0;
+      min-height: 2.65rem;
+      padding: .5rem .65rem;
+      border: 1px solid #adcbc4;
+      border-radius: 8px;
+      color: inherit;
+      background: var(--surface);
+    }
+    .record-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+    .record-list li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: .55rem;
+      min-height: 2.65rem;
+      border-top: 1px solid var(--border);
+      font-size: .85rem;
+    }
+    .record-list time { color: var(--muted); font-size: .77rem; }
+    .record-value { font-weight: 710; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .record-unit { margin-left: .25rem; color: var(--muted); font-size: .68rem; font-weight: 500; }
+    .delete-record {
+      min-height: 2rem;
+      padding: .25rem .4rem;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #96351f;
+      font-size: .75rem;
+    }
+    .delete-record:hover { background: #fff0e9; }
+    .record-empty, .storage-status { margin: .75rem 0 0; color: var(--muted); font-size: .82rem; line-height: 1.55; }
+    .storage-status { color: #96351f; }
+    .storage-status:empty { display: none; }
+    #clear-records { margin-top: .9rem; }
+
+    @media (max-width: 54rem) {
+      .app { padding-top: 1.6rem; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 33rem) {
+      .app { width: calc(100% - 1.5rem); }
+      .page-header { flex-direction: column; align-items: stretch; gap: .8rem; }
+      .mode-switch button { flex: 1; padding-inline: .4rem; }
+      .summary { gap: .4rem; }
+      .metric { padding: .65rem .55rem; }
+      .metric dt { font-size: .7rem; }
+      .panel, .sample-note { padding: .9rem; }
+      .record-list li { gap: .3rem; }
     }
   </style>
 </head>
 <body>
-  <section aria-labelledby="chart-heading">
-  <h2 id="chart-heading">心拍数の推移</h2>
-  <p id="chart-status" role="status"></p>
-  <div id="chart-area" hidden>
-    <canvas id="heart-rate-chart"
-      role="img" aria-label="記録時刻ごとの心拍数の折れ線グラフ"></canvas>
-  </div>
-</section>
-  <main>
-    <h1>心拍メモ</h1>
-    <button id="sample-toggle" type="button">サンプルを見る</button>
-    <p id="sample-status" role="status"></p>
+  <main class="app">
+    <header class="page-header">
+      <div>
+        <h1>心拍メモ</h1>
+        <p>心拍数の記録と時系列グラフ</p>
+      </div>
+      <div class="mode-switch" role="group" aria-label="表示する記録">
+        <button id="personal-mode" type="button" aria-pressed="true">自分の記録</button>
+        <button id="sample-mode" type="button" aria-pressed="false">運転サンプル</button>
+      </div>
+    </header>
 
-    <form id="heart-rate-form">
-      <label for="heart-rate">心拍数（拍／分）</label>
-      <input id="heart-rate" type="number" min="1" step="1" required>
-      <button type="submit">追加</button>
-    </form>
+    <section id="sample-note" class="sample-note" aria-labelledby="sample-heading" hidden>
+      <h2 id="sample-heading">飛び出し前後の模擬データ</h2>
+      <p>赤い破線は、運転開始30秒後に飛び出しが起きた想定時点です。</p>
+      <p id="sample-comparison" class="comparison"></p>
+    </section>
 
-    <p>記録 <span id="heart-rate-count">0</span> 件</p>
-    <p>平均心拍数 <span id="average-rate">—</span> 拍／分</p>
+    <dl class="summary" aria-label="記録の概要" aria-live="polite">
+      <div class="metric">
+        <dt>記録件数</dt>
+        <dd><span id="heart-rate-count">0</span> <span class="metric-unit">件</span></dd>
+      </div>
+      <div class="metric">
+        <dt>平均心拍数</dt>
+        <dd><span id="average-rate">—</span> <span class="metric-unit">拍／分</span></dd>
+      </div>
+      <div class="metric">
+        <dt>最新の心拍数</dt>
+        <dd><span id="latest-rate">—</span> <span class="metric-unit">拍／分</span></dd>
+      </div>
+    </dl>
 
-    <ul id="heart-rate-list" aria-label="心拍数の一覧" aria-live="polite"></ul>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="chart-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="chart-heading">心拍数の推移</h2>
+            <p id="chart-caption">横軸は記録時刻、縦軸は心拍数（拍／分）</p>
+          </div>
+          <button id="export-csv" class="button" type="button" disabled>CSV出力</button>
+        </div>
+        <div id="chart-area" class="chart-frame" hidden>
+          <canvas id="heart-rate-chart" role="img" aria-label="心拍数の折れ線グラフ"></canvas>
+        </div>
+        <p id="chart-empty" class="empty-chart">心拍数を追加するとグラフが表示されます。</p>
+      </section>
 
-    <button id="clear-records" type="button">記録をすべて消す</button>
-    <p id="save-status" role="status"></p>
+      <section class="panel" aria-labelledby="records-heading">
+        <h2 id="records-heading">記録一覧</h2>
+
+        <form id="heart-rate-form" class="record-form">
+          <label for="heart-rate">心拍数（拍／分）</label>
+          <div class="input-row">
+            <input id="heart-rate" type="number" min="1" step="1" inputmode="numeric" placeholder="例 72" required>
+            <button class="button button-primary" type="submit">追加</button>
+          </div>
+        </form>
+
+        <ul id="heart-rate-list" class="record-list"></ul>
+        <p id="record-empty" class="record-empty">記録はまだありません。</p>
+        <button id="clear-records" class="button button-danger" type="button" hidden>記録をすべて消す</button>
+        <p id="save-status" class="storage-status" role="status"></p>
+      </section>
+    </div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+
   <script>
-  const form = document.getElementById('heart-rate-form');
-  const input = document.getElementById('heart-rate');
-  const list = document.getElementById('heart-rate-list');
-  const count = document.getElementById('heart-rate-count');
-  const averageRate = document.getElementById('average-rate');
-  const clearButton = document.getElementById('clear-records');
-  const saveStatus = document.getElementById('save-status');
-  const storageKey = 'heart-rate-note-records';
+    const storageKey = 'heart-rate-note-records';
+    const sampleStart = new Date(2026, 0, 1, 12, 0, 0).getTime();
+    const eventTime = sampleStart + 30 * 1000;
+    const sampleRecords = [70, 72, 90, 81, 74, 71].map((bpm, index) => ({
+      bpm,
+      recordedAt: new Date(sampleStart + index * 15 * 1000).toISOString(),
+    }));
 
-  let records = loadRecords();
-  const sampleToggle = document.getElementById('sample-toggle');
-  const sampleMessage = document.getElementById('sample-status');
+    const form = document.getElementById('heart-rate-form');
+    const input = document.getElementById('heart-rate');
+    const list = document.getElementById('heart-rate-list');
+    const count = document.getElementById('heart-rate-count');
+    const averageRate = document.getElementById('average-rate');
+    const latestRate = document.getElementById('latest-rate');
+    const recordEmpty = document.getElementById('record-empty');
+    const clearButton = document.getElementById('clear-records');
+    const saveStatus = document.getElementById('save-status');
+    const personalButton = document.getElementById('personal-mode');
+    const sampleButton = document.getElementById('sample-mode');
+    const sampleNote = document.getElementById('sample-note');
+    const sampleComparison = document.getElementById('sample-comparison');
+    const chartArea = document.getElementById('chart-area');
+    const chartEmpty = document.getElementById('chart-empty');
+    const chartCaption = document.getElementById('chart-caption');
+    const canvas = document.getElementById('heart-rate-chart');
+    const exportButton = document.getElementById('export-csv');
 
-  const sampleStart = new Date(2026, 0, 1, 12, 0, 0).getTime();
-  const sampleRecords = [70, 72, 90, 81, 74, 71].map((bpm, index) => ({
-  bpm,
-  recordedAt: new Date(sampleStart + index * 15000).toISOString(),
-  }));
+    const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' };
+    const dateOptions = { month: '2-digit', day: '2-digit' };
+    const shortTime = new Intl.DateTimeFormat('ja-JP', timeOptions);
+    const preciseTime = new Intl.DateTimeFormat('ja-JP', { ...timeOptions, fractionalSecondDigits: 1 });
+    const dateTime = new Intl.DateTimeFormat('ja-JP', { ...dateOptions, ...timeOptions });
 
-  let showingSample = false;
-  const sampleEventTime = sampleStart + 30 * 1000;
+    let showingSample = false;
+    let records = loadRecords();
+    let visibleRecords = [];
 
-  const sampleEventMarker = {
-    id: 'sample-event-marker',
+    function loadRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+        if (!Array.isArray(saved)) {
+          throw new Error('Invalid records');
+        }
 
-    beforeDatasetsDraw(chart) {
-      if (!showingSample) {
-        return;
-      }
-
-      const x = chart.scales.x.getPixelForValue(sampleEventTime);
-      const { left, right, top, bottom } = chart.chartArea;
-
-      if (x < left || x > right) {
-        return;
-      }
-
-      const ctx = chart.ctx;
-      ctx.save();
-      ctx.strokeStyle = '#b91c1c';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(x, top);
-      ctx.lineTo(x, bottom);
-      ctx.stroke();
-      ctx.restore();
-    },
-  };
-
-  sampleToggle.addEventListener('click', () => {
-    showingSample = !showingSample;
-
-    sampleToggle.textContent = showingSample ? '自分の記録に戻る' : 'サンプルを見る';
-    sampleMessage.textContent = showingSample
-      ? '運転中の心拍変化を想定した模擬データです。12:00:30に心拍数が上がる設定です。'
-      : '';
-
-    form.hidden = showingSample;
-    clearButton.hidden = showingSample;
-    renderRecords();
-  });
-
-  function loadRecords() {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      const parsed = JSON.parse(saved ?? '[]');
-
-      if (!Array.isArray(parsed)) {
+        const validRecords = saved.filter((record) =>
+          Number.isInteger(record?.bpm) && record.bpm > 0 &&
+          typeof record.recordedAt === 'string' && Number.isFinite(Date.parse(record.recordedAt))
+        );
+        saveStatus.textContent = validRecords.length === saved.length
+          ? ''
+          : '読み込めない形式の記録が一部ありました。';
+        return validRecords;
+      } catch {
+        saveStatus.textContent = '保存した記録を読み込めませんでした。';
         return [];
       }
+    }
 
-      return parsed.filter((record) =>
-        Number.isInteger(record?.bpm) &&
-        record.bpm > 0 &&
-        typeof record.recordedAt === 'string' &&
-        Number.isFinite(Date.parse(record.recordedAt))
+    function saveRecords(nextRecords) {
+      records = nextRecords;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(records));
+        saveStatus.textContent = '';
+      } catch {
+        saveStatus.textContent = 'ブラウザに保存できませんでした。再読み込みすると最後に保存できた状態に戻ります。';
+      }
+      render();
+    }
+
+    function meanBpm(series) {
+      if (series.length === 0) {
+        return null;
+      }
+      // 入力値が大きくても、合計がオーバーフローしない形で平均を求める。
+      let mean = 0;
+      for (const [index, record] of series.entries()) {
+        mean += (record.bpm - mean) / (index + 1);
+      }
+      return mean;
+    }
+
+    function meanInWindow(start, end) {
+      return meanBpm(sampleRecords.filter((record) => {
+        const time = Date.parse(record.recordedAt);
+        return start <= time && time < end;
+      }));
+    }
+
+    function renderSampleComparison() {
+      const duration = 30 * 1000;
+      const before = meanInWindow(eventTime - duration, eventTime);
+      const after = meanInWindow(eventTime, eventTime + duration);
+
+      if (before === null || after === null) {
+        sampleComparison.textContent = '前後両方の区間に記録があると、平均を比較できます。';
+        return;
+      }
+
+      const difference = after - before;
+      const sign = difference > 0 ? '+' : '';
+      sampleComparison.textContent =
+        `前30秒の平均 ${before.toFixed(1)} → 後30秒の平均 ${after.toFixed(1)} 拍／分（差 ${sign}${difference.toFixed(1)} 拍／分）`;
+    }
+
+    function elapsedSeconds(time) {
+      return (time - sampleStart) / 1000;
+    }
+
+    function renderRecordList() {
+      const rows = document.createDocumentFragment();
+      // 一覧では最新の記録を上へ。グラフとCSVは時刻順に表示する。
+      for (const record of [...visibleRecords].reverse()) {
+        const row = document.createElement('li');
+        const timestamp = document.createElement('time');
+        timestamp.dateTime = record.recordedAt;
+        const time = Date.parse(record.recordedAt);
+        timestamp.textContent = showingSample ? `開始 ${elapsedSeconds(time)}秒` : dateTime.format(time);
+
+        const value = document.createElement('span');
+        value.className = 'record-value';
+        value.textContent = record.bpm;
+        const unit = document.createElement('span');
+        unit.className = 'record-unit';
+        unit.textContent = '拍／分';
+        value.append(unit);
+        row.append(timestamp, value);
+
+        if (!showingSample) {
+          const deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'delete-record';
+          deleteButton.textContent = '削除';
+          deleteButton.setAttribute('aria-label', `${timestamp.textContent} の記録 ${record.bpm} 拍／分を削除`);
+          deleteButton.addEventListener('click', () => {
+            saveRecords(records.filter((entry) => entry !== record));
+            input.focus();
+          });
+          row.append(deleteButton);
+        }
+        rows.append(row);
+      }
+      list.replaceChildren(rows);
+    }
+
+    function formatTickTime(time, span) {
+      if (showingSample) {
+        return `${Math.round(elapsedSeconds(time))}秒`;
+      }
+      if (span < 5000) {
+        return preciseTime.format(time);
+      }
+      if (span < 60 * 60 * 1000) {
+        return shortTime.format(time);
+      }
+      return dateTime.format(time);
+    }
+
+    function drawChart() {
+      if (visibleRecords.length === 0 || chartArea.hidden) {
+        return;
+      }
+
+      const ctx = canvas.getContext('2d');
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!ctx || width <= 0 || height <= 0) {
+        return;
+      }
+
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const left = 43;
+      const right = width - 14;
+      const top = 24;
+      const bottom = height - 39;
+      const firstTime = Date.parse(visibleRecords[0].recordedAt);
+      const lastTime = Date.parse(visibleRecords[visibleRecords.length - 1].recordedAt);
+      const timePadding = firstTime === lastTime ? 2000 : 0;
+      const startTime = firstTime - timePadding;
+      const span = lastTime + timePadding - startTime;
+      let minBpm = visibleRecords[0].bpm;
+      let maxBpm = minBpm;
+      for (const record of visibleRecords) {
+        minBpm = Math.min(minBpm, record.bpm);
+        maxBpm = Math.max(maxBpm, record.bpm);
+      }
+
+      const yPadding = Math.max(3, (maxBpm - minBpm) * .1);
+      let low = Math.max(0, Math.floor(minBpm - yPadding));
+      const upperBound = Math.min(Number.MAX_VALUE, Math.ceil(maxBpm + yPadding));
+      if (upperBound === low) {
+        low = Math.floor(upperBound * .95);
+      }
+      const yStep = Math.max(1, Math.ceil((upperBound - low) / 4));
+      const high = Math.min(Number.MAX_VALUE, low + yStep * 4);
+
+      const xFor = (time) => left + ((time - startTime) / span) * (right - left);
+      const yFor = (bpm) => bottom - ((bpm - low) / (high - low)) * (bottom - top);
+
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = '#536b6d';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      ctx.strokeStyle = '#dce7e4';
+      ctx.lineWidth = 1;
+
+      for (let index = 0; index <= 4; index += 1) {
+        const bpm = Math.min(high, low + yStep * index);
+        const y = yFor(bpm);
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(right, y);
+        ctx.stroke();
+        ctx.fillText(bpm >= 10000 ? bpm.toExponential(1) : bpm, left - 6, y);
+      }
+
+      const labelWidth = Math.max(
+        ctx.measureText(formatTickTime(startTime, span)).width,
+        ctx.measureText(formatTickTime(startTime + span, span)).width,
       );
-    } catch {
-      saveStatus.textContent = '保存した記録を読み込めませんでした。';
-      return [];
+      const timeIntervals = Math.max(1, Math.min(4, Math.floor((right - left) / (1.6 * (labelWidth + 8)))));
+      ctx.textBaseline = 'top';
+      for (let index = 0; index <= timeIntervals; index += 1) {
+        const time = startTime + (span * index) / timeIntervals;
+        const x = xFor(time);
+        ctx.textAlign = index === 0 ? 'left' : index === timeIntervals ? 'right' : 'center';
+        ctx.fillText(formatTickTime(time, span), x, bottom + 10);
+      }
+
+      if (showingSample) {
+        const eventX = xFor(eventTime);
+        ctx.save();
+        ctx.strokeStyle = '#aa3b1d';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(eventX, top);
+        ctx.lineTo(eventX, bottom);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#aa3b1d';
+        ctx.textAlign = 'center';
+        ctx.fillText('飛び出し', eventX, 5);
+      }
+
+      ctx.strokeStyle = '#0a665d';
+      ctx.fillStyle = '#0a665d';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const [index, record] of visibleRecords.entries()) {
+        const x = xFor(Date.parse(record.recordedAt));
+        const y = yFor(record.bpm);
+        if (index === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+
+      if (visibleRecords.length <= 100) {
+        for (const record of visibleRecords) {
+          ctx.beginPath();
+          ctx.arc(xFor(Date.parse(record.recordedAt)), yFor(record.bpm), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
-  }
 
-  function saveRecords() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(records));
-      saveStatus.textContent = '';
-    } catch {
-      saveStatus.textContent = '変更を保存できませんでした。';
+    function render() {
+      visibleRecords = [...(showingSample ? sampleRecords : records)]
+        .sort((first, second) => Date.parse(first.recordedAt) - Date.parse(second.recordedAt));
+      const hasRecords = visibleRecords.length > 0;
+      const average = meanBpm(visibleRecords);
+      count.textContent = visibleRecords.length;
+      averageRate.textContent = average === null ? '—' : average.toFixed(1);
+      latestRate.textContent = hasRecords ? visibleRecords[visibleRecords.length - 1].bpm : '—';
+      sampleNote.hidden = !showingSample;
+      form.hidden = showingSample;
+      clearButton.hidden = showingSample || !hasRecords;
+      recordEmpty.hidden = hasRecords;
+      chartArea.hidden = !hasRecords;
+      chartEmpty.hidden = hasRecords;
+      exportButton.disabled = !hasRecords;
+      personalButton.setAttribute('aria-pressed', String(!showingSample));
+      sampleButton.setAttribute('aria-pressed', String(showingSample));
+      chartCaption.textContent = showingSample
+        ? '横軸は運転開始からの経過時間、縦軸は心拍数（拍／分）'
+        : '横軸は記録時刻、縦軸は心拍数（拍／分）';
+
+      if (showingSample) {
+        renderSampleComparison();
+      }
+      renderRecordList();
+      drawChart();
     }
-  }
-  const chartArea = document.getElementById('chart-area');
-const chartStatus = document.getElementById('chart-status');
-const chartTime = new Intl.DateTimeFormat('ja-JP', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-});
-let heartRateChart = null;
 
-function renderChart(records) {
-  if (records.length === 0 || typeof Chart !== 'function') {
-    heartRateChart?.destroy();
-    heartRateChart = null;
-    chartArea.hidden = true;
-    chartStatus.textContent = records.length === 0
-      ? '心拍数を追加するとグラフが表示されます。'
-      : 'グラフを読み込めませんでした。';
-    return;
-  }
+    function downloadCsv() {
+      const rows = ['記録時刻（ISO 8601）,心拍数（拍／分）,開始からの秒数,データ種別'];
+      for (const record of visibleRecords) {
+        const time = Date.parse(record.recordedAt);
+        const elapsed = showingSample ? elapsedSeconds(time) : '';
+        const type = showingSample ? '模擬データ' : '自分の記録';
+        rows.push(`${new Date(time).toISOString()},${record.bpm},${elapsed},${type}`);
+      }
 
-  const points = records
-    .map((record) => ({
-      x: Date.parse(record.recordedAt),
-      y: record.bpm,
-    }))
-    .sort((first, second) => first.x - second.x);
+      const csv = new Blob(['\uFEFF', rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(csv);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = showingSample ? 'heart-rate-sample.csv' : 'heart-rate-records.csv';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-  const firstTime = points[0].x;
-  const lastTime = points[points.length - 1].x;
-  const padding = firstTime === lastTime ? 1000 : 0;
-
-  chartArea.hidden = false;
-  chartStatus.textContent = '';
-
-  if (heartRateChart === null) {
-    heartRateChart = new Chart('heart-rate-chart', {
-      type: 'line',
-      plugins: [sampleEventMarker],
-      data: {
-        datasets: [{
-          label: '心拍数（拍／分）',
-          data: [],
-          borderColor: '#2563eb',
-        }],
-      },
-      options: {
-        scales: {
-          x: {
-            type: 'linear',
-            title: { display: true, text: '時刻' },
-            ticks: {
-              maxTicksLimit: 4,
-              callback: (value) => chartTime.format(value),
-            },
-          },
-          y: {
-            title: { display: true, text: '心拍数（拍／分）' },
-          },
-        },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              title: (items) => chartTime.format(items[0].parsed.x),
-            },
-          },
-        },
-      },
+    personalButton.addEventListener('click', () => {
+      showingSample = false;
+      render();
     });
-  }
+    sampleButton.addEventListener('click', () => {
+      showingSample = true;
+      render();
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const bpm = input.valueAsNumber;
+      if (!Number.isInteger(bpm) || bpm < 1) {
+        input.reportValidity();
+        return;
+      }
 
-  heartRateChart.data.datasets[0].data = points;
-  heartRateChart.options.scales.x.min = firstTime - padding;
-  heartRateChart.options.scales.x.max = lastTime + padding;
-  heartRateChart.update('none');
-}
-
-  function renderRecords() {
-  const shownRecords = showingSample ? sampleRecords : records;
-  list.replaceChildren();
-  let totalBpm = 0;
-
-  for (const record of shownRecords) {
-    const timeText = new Date(record.recordedAt).toLocaleTimeString('ja-JP', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
+      saveRecords([...records, { bpm, recordedAt: new Date().toISOString() }]);
+      form.reset();
+      input.focus();
+    });
+    clearButton.addEventListener('click', () => {
+      if (window.confirm('保存した記録をすべて消しますか？')) {
+        saveRecords([]);
+        input.focus();
+      }
+    });
+    exportButton.addEventListener('click', downloadCsv);
+    window.addEventListener('storage', (event) => {
+      if (event.key === storageKey || event.key === null) {
+        records = loadRecords();
+        render();
+      }
     });
 
-    const item = document.createElement('li');
-    item.textContent = `${timeText}　${record.bpm} 拍／分`;
-    list.append(item);
-    totalBpm += record.bpm;
-  }
-
-  count.textContent = shownRecords.length;
-  averageRate.textContent = shownRecords.length === 0
-    ? '—'
-    : (totalBpm / shownRecords.length).toFixed(1);
-
-  renderChart(shownRecords);
-}
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-
-    records.push({
-      bpm: input.valueAsNumber,
-      recordedAt: new Date().toISOString(),
-    });
-    saveRecords();
-    renderRecords();
-
-    form.reset();
-    input.focus();
-  });
-
-  clearButton.addEventListener('click', () => {
-    records = [];
-    saveRecords();
-    renderRecords();
-  });
-
-  renderRecords();
-</script>
+    new ResizeObserver(drawChart).observe(chartArea);
+    render();
+  </script>
 </body>
 </html>

@@ -38,6 +38,8 @@
 </section>
   <main>
     <h1>心拍メモ</h1>
+    <button id="sample-toggle" type="button">サンプルを見る</button>
+    <p id="sample-status" role="status"></p>
 
     <form id="heart-rate-form">
       <label for="heart-rate">心拍数（拍／分）</label>
@@ -65,6 +67,29 @@
   const storageKey = 'heart-rate-note-records';
 
   let records = loadRecords();
+  const sampleToggle = document.getElementById('sample-toggle');
+  const sampleMessage = document.getElementById('sample-status');
+
+  const sampleStart = new Date(2026, 0, 1, 12, 0, 0).getTime();
+  const sampleRecords = [70, 72, 90, 81, 74, 71].map((bpm, index) => ({
+  bpm,
+  recordedAt: new Date(sampleStart + index * 15000).toISOString(),
+  }));
+
+  let showingSample = false;
+
+  sampleToggle.addEventListener('click', () => {
+    showingSample = !showingSample;
+
+    sampleToggle.textContent = showingSample ? '自分の記録に戻る' : 'サンプルを見る';
+    sampleMessage.textContent = showingSample
+      ? '運転中の心拍変化を想定した模擬データです。12:00:30に心拍数が上がる設定です。'
+      : '';
+
+    form.hidden = showingSample;
+    clearButton.hidden = showingSample;
+    renderRecords();
+  });
 
   function loadRecords() {
     try {
@@ -107,7 +132,7 @@ const chartTime = new Intl.DateTimeFormat('ja-JP', {
 });
 let heartRateChart = null;
 
-function renderChart() {
+function renderChart(records) {
   if (records.length === 0 || typeof Chart !== 'function') {
     heartRateChart?.destroy();
     heartRateChart = null;
@@ -175,28 +200,30 @@ function renderChart() {
 }
 
   function renderRecords() {
-    list.replaceChildren();
-    let totalBpm = 0;
+  const shownRecords = showingSample ? sampleRecords : records;
+  list.replaceChildren();
+  let totalBpm = 0;
 
-    for (const record of records) {
-      const timeText = new Date(record.recordedAt).toLocaleTimeString('ja-JP', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
+  for (const record of shownRecords) {
+    const timeText = new Date(record.recordedAt).toLocaleTimeString('ja-JP', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
 
-      const item = document.createElement('li');
-      item.textContent = `${timeText}　${record.bpm} 拍／分`;
-      list.append(item);
-      totalBpm += record.bpm;
-      renderChart();
-    }
-
-    count.textContent = records.length;
-    averageRate.textContent = records.length === 0
-      ? '—'
-      : (totalBpm / records.length).toFixed(1);
+    const item = document.createElement('li');
+    item.textContent = `${timeText}　${record.bpm} 拍／分`;
+    list.append(item);
+    totalBpm += record.bpm;
   }
+
+  count.textContent = shownRecords.length;
+  averageRate.textContent = shownRecords.length === 0
+    ? '—'
+    : (totalBpm / shownRecords.length).toFixed(1);
+
+  renderChart(shownRecords);
+}
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
